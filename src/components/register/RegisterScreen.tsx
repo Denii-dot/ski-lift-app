@@ -34,39 +34,50 @@ export function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const result = register({
-      fullName,
-      email,
-      password,
-      confirmPassword,
-    });
+    try {
+      const result = await register({
+        fullName,
+        email,
+        password,
+        confirmPassword,
+      });
 
-    setIsSubmitting(false);
+      if (!result.ok) {
+        toast({
+          title: t(`register.errors.${result.error}`),
+          status: "error",
+          duration: 4000,
+          isClosable: true,
+          position: "top",
+        });
+        return;
+      }
 
-    if (!result.ok) {
       toast({
-        title: t(`register.errors.${result.error}`),
-        status: "error",
-        duration: 4000,
+        title: t("register.accountCreated"),
+        description: t("register.welcome", { name: result.user.name }),
+        status: "success",
+        duration: 3000,
         isClosable: true,
         position: "top",
       });
-      return;
+      router.push("/dashboard");
+    } catch {
+      toast({
+        title: "API error",
+        description: "Backend is unavailable. Run: docker compose up -d",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+        position: "top",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    toast({
-      title: t("register.accountCreated"),
-      description: t("register.welcome", { name: result.user.name }),
-      status: "success",
-      duration: 3000,
-      isClosable: true,
-      position: "top",
-    });
-    router.push("/dashboard");
   };
 
   return (
@@ -75,7 +86,7 @@ export function RegisterScreen() {
       align="center"
       justify="center"
       px={4}
-      py={10}
+      py={{ base: 16, md: 10 }}
       bgGradient="linear(to-b, blue.50, gray.50, white)"
     >
       <AuthTopBar />
@@ -86,7 +97,7 @@ export function RegisterScreen() {
         bg="white"
         w="full"
         maxW="440px"
-        p={{ base: 8, md: 10 }}
+        p={{ base: 6, sm: 8, md: 10 }}
         borderRadius="xl"
         boxShadow="lg"
         key={locale}

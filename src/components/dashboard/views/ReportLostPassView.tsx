@@ -18,17 +18,24 @@ import {
 } from "@chakra-ui/react";
 import { MdInfo } from "react-icons/md";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { DataError, DataLoading } from "@/components/dashboard/shared/DataState";
 import { useLocale } from "@/context/LocaleContext";
-import { getReportablePasses } from "@/lib/mock/client-data";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchReportablePasses, reportLostPass } from "@/lib/api/client";
+import { refreshNotifications } from "@/lib/api/http";
 
 export function ReportLostPassView() {
   const toast = useToast();
   const { t, tList } = useLocale();
-  const reportablePasses = getReportablePasses();
+  const { data: reportablePasses, loading, error, refetch } = useApiData(
+    fetchReportablePasses,
+    []
+  );
   const [passId, setPassId] = useState("");
   const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passId) {
       toast({
@@ -39,19 +46,40 @@ export function ReportLostPassView() {
       });
       return;
     }
-    toast({
-      title: t("reportLost.submittedTitle"),
-      description: t("reportLost.submittedDesc"),
-      status: "success",
-      duration: 4000,
-      isClosable: true,
-    });
-    setPassId("");
-    setReason("");
+
+    setSubmitting(true);
+    try {
+      await reportLostPass(passId, reason);
+      await refetch();
+      refreshNotifications();
+      toast({
+        title: t("reportLost.submittedTitle"),
+        description: t("reportLost.submittedDesc"),
+        status: "success",
+        duration: 4000,
+        isClosable: true,
+      });
+      setPassId("");
+      setReason("");
+    } catch {
+      toast({
+        title: "API error",
+        description: "Could not submit report.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
+  if (loading) return <DataLoading />;
+  if (error || !reportablePasses)
+    return <DataError message={error ?? "No data"} />;
+
   return (
-    <Box maxW="720px" mx="auto">
+    <Box maxW="720px" mx="auto" w="full" px={{ base: 0, sm: 2 }}>
       <PageHeader
         title={t("reportLost.title")}
         subtitle={t("reportLost.subtitle")}
@@ -122,7 +150,13 @@ export function ReportLostPassView() {
             />
           </FormControl>
 
-          <Button type="submit" colorScheme="blue" borderRadius="lg" size="lg">
+          <Button
+            type="submit"
+            colorScheme="blue"
+            borderRadius="lg"
+            size="lg"
+            isLoading={submitting}
+          >
             {t("reportLost.submit")}
           </Button>
         </VStack>

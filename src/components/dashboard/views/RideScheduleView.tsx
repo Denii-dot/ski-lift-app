@@ -17,17 +17,63 @@ import {
 } from "@chakra-ui/react";
 import { MdAccessTime, MdCalendarToday, MdDownload } from "react-icons/md";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { DataError, DataLoading } from "@/components/dashboard/shared/DataState";
 import { useLocale } from "@/context/LocaleContext";
-import { MOCK_RIDES, RIDE_STATUS_SUMMARY, type RideStatus } from "@/lib/mock/client-data";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchRideSchedule } from "@/lib/api/client";
+import { downloadRideSchedulePdf } from "@/lib/ride-schedule-pdf";
+import type { RideStatus } from "@/types/client";
 
 export function RideScheduleView() {
   const { t } = useLocale();
+  const { data, loading, error } = useApiData(fetchRideSchedule, []);
 
   const statusBadge: Record<RideStatus, string> = {
     operational: "green",
     maintenance: "yellow",
     closed: "red",
   };
+
+  const handleDownload = async () => {
+    if (!data) return;
+
+    await downloadRideSchedulePdf(
+      data,
+      data.rides.map((ride) => ({
+        name: t(`rides.names.${ride.nameKey}`),
+        type: t(`rides.types.${ride.typeKey}`),
+        status: t(`common.${ride.status}`),
+        openTime: ride.openTime ?? "—",
+        closeTime: ride.closeTime ?? "—",
+        waitTime: ride.waitTime ?? "—",
+        capacity: ride.capacity,
+      })),
+      {
+        title: t("schedulePdf.title"),
+        subtitle: t("schedulePdf.subtitle"),
+        dateLabel: t("schedulePdf.dateLabel"),
+        scheduleDate: data.scheduleDate,
+        columns: {
+          rideName: t("rideSchedule.rideName"),
+          type: t("rideSchedule.type"),
+          status: t("rideSchedule.status"),
+          openTime: t("rideSchedule.openTime"),
+          closeTime: t("rideSchedule.closeTime"),
+          waitTime: t("rideSchedule.waitTime"),
+          capacity: t("rideSchedule.capacity"),
+        },
+        summary: {
+          operating: t("rideSchedule.operating"),
+          maintenance: t("rideSchedule.underMaintenance"),
+          closed: t("rideSchedule.temporarilyClosed"),
+        },
+        footer: t("schedulePdf.footer"),
+      }
+    );
+  };
+
+  if (loading) return <DataLoading />;
+  if (error || !data) return <DataError message={error ?? "No data"} />;
 
   return (
     <Box>
@@ -39,6 +85,8 @@ export function RideScheduleView() {
             colorScheme="blue"
             borderRadius="lg"
             leftIcon={<Icon as={MdDownload} />}
+            w={{ base: "full", md: "auto" }}
+            onClick={handleDownload}
           >
             {t("rideSchedule.downloadSchedule")}
           </Button>
@@ -63,7 +111,7 @@ export function RideScheduleView() {
         >
           <Icon as={MdCalendarToday} color="blue.500" />
           <Text fontWeight="semibold" color="gray.800">
-            {t("rideSchedule.scheduleDate")}
+            {data.scheduleDate}
           </Text>
         </Flex>
 
@@ -81,7 +129,7 @@ export function RideScheduleView() {
               </Tr>
             </Thead>
             <Tbody>
-              {MOCK_RIDES.map((ride) => (
+              {data.rides.map((ride) => (
                 <Tr key={ride.id}>
                   <Td fontWeight="medium">
                     {t(`rides.names.${ride.nameKey}`)}
@@ -109,17 +157,17 @@ export function RideScheduleView() {
 
       <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
         <StatusSummaryCard
-          count={RIDE_STATUS_SUMMARY.operational}
+          count={data.summary.operational}
           label={t("rideSchedule.operating")}
           colorScheme="green"
         />
         <StatusSummaryCard
-          count={RIDE_STATUS_SUMMARY.maintenance}
+          count={data.summary.maintenance}
           label={t("rideSchedule.underMaintenance")}
           colorScheme="yellow"
         />
         <StatusSummaryCard
-          count={RIDE_STATUS_SUMMARY.closed}
+          count={data.summary.closed}
           label={t("rideSchedule.temporarilyClosed")}
           colorScheme="red"
         />
@@ -163,7 +211,7 @@ function StatusSummaryCard({
           borderRadius="lg"
           bg={bgMap[colorScheme]}
           align="center"
-          justifyContent="center"
+          justify="center"
         >
           <Icon
             as={MdAccessTime}

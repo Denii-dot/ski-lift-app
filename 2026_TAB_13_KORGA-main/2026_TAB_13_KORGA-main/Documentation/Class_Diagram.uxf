@@ -1,0 +1,102 @@
+<diagram program="umletino" version="15.1"><zoom_level>11</zoom_level><help_text>Space for diagram notes--
+Responsibilities
+-- Resp1
+*-- Resp2*</help_text><element><id>UMLClass</id><coordinates><x>539</x><y>220</y><w>297</w><h>209</h></coordinates><panel_attributes>Klient
+--
++ idKlienta: int
++ imie: String
++ nazwisko: String
++ pesel: String (opcjonalnie dla karnetów)
++ czyAktywny: boolean
+--
++ pobierzHistorieZakupow(): List&lt;Transakcja&gt;
++ zglosZgubienieKarty(idBiletu: int): void
+# weryfikujTozsamosc(): boolean
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>990</x><y>220</y><w>286</w><h>209</h></coordinates><panel_attributes>Transakcja
+--
++ idTransakcji: int
++ dataTransakcji: DateTime
++ kwota: double
++ metodaPlatnosci: String
+--
++ zarejestrujSprzedaz(): boolean
++ generujPotwierdzeniePlatnosci(): String
+/+ naliczRabat()/ (Abstract)
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>979</x><y>506</y><w>297</w><h>198</h></coordinates><panel_attributes>Karnet
+--
++ idKarnetu: int
++ typ: String (np. czasowy, punktowy)
++ dataWaznosci: DateTime
++ czyZablokowany: boolean
+--
++ sprawdzWaznosc(): boolean
++ zablokuj(): void
++ generujPotwierdzenieDlaNarciarza(): String
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1067</x><y>847</y><w>286</w><h>209</h></coordinates><panel_attributes>Wyciag
+--
++ idWyciagu: int
++ nazwa: String
++ status: boolean (czynny/nieczynny)
++ przepustowosc: int
+--
++ pobierzRozklad(): Harmonogram
++ zarejestrujPrzejazd(bilet: Bilet): boolean
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>616</x><y>847</y><w>341</w><h>209</h></coordinates><panel_attributes>Harmonogram
+--
++ idHarmonogramu: int
++ godzinaOtwarcia: Time
++ godzinaZamkniecia: Time
++ dataObowiazywania: Date
+--
++ edytujGodziny(start: Time, koniec: Time): void
++ czyWGodzinachPracy(teraz: Time): boolean
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1430</x><y>495</y><w>297</w><h>209</h></coordinates><panel_attributes>RejestrUzycia
+--
++ idLogu: int
++ timestamp: DateTime
++ biletId: int
++ wyciagId: int
+--
++ zapiszDoBazy(): void
+/+ generujStatystykeObciazenia()/ (Abstract)
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>825</x><y>286</y><w>187</w><h>55</h></coordinates><panel_attributes>lt=-
+m1=1
+m2=N
+</panel_attributes><additional_attributes>10;20;150;20</additional_attributes></element><element><id>Relation</id><coordinates><x>1111</x><y>418</y><w>44</w><h>110</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-
+m1=1
+m2=N</panel_attributes><additional_attributes>10;10;10;80</additional_attributes></element><element><id>Relation</id><coordinates><x>1265</x><y>550</y><w>187</w><h>55</h></coordinates><panel_attributes>lt=-
+m1=1
+m2=N
+</panel_attributes><additional_attributes>10;20;150;20</additional_attributes></element><element><id>Relation</id><coordinates><x>946</x><y>902</y><w>143</w><h>55</h></coordinates><panel_attributes>lt=-
+m1=N
+m2=1
+</panel_attributes><additional_attributes>10;20;110;20</additional_attributes></element><element><id>UMLClass</id><coordinates><x>583</x><y>495</y><w>286</w><h>231</h></coordinates><panel_attributes>Cennik
+--
++ idCennika: int
++ cenaPunktu: double
++ cenaDniowa: double
++ punktyZaPrzejazd: Map&lt;idWyciagu, int&gt;
+--
++ pobierzCeneDniowa(): double
++ pobierzKosztWyciagu(idWyciagu: int): int
++ aktualizujCeny(nowyCennik: Cennik): void
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>UMLClass</id><coordinates><x>1463</x><y>847</y><w>264</w><h>209</h></coordinates><panel_attributes>Bramka
+--
++ idBramki: int
++ lokalizacja: String
++ czyAktywna: boolean
+--
++ otworzBramke(): void
++ sygnalizujBlad(): void
+</panel_attributes><additional_attributes></additional_attributes></element><element><id>Relation</id><coordinates><x>1342</x><y>935</y><w>143</w><h>44</h></coordinates><panel_attributes>lt=&lt;&lt;&lt;&lt;&lt;-
+m1=1
+m2=N</panel_attributes><additional_attributes>10;10;110;10</additional_attributes></element><element><id>Relation</id><coordinates><x>1551</x><y>693</y><w>44</w><h>176</h></coordinates><panel_attributes>lt=-
+m1=N
+m2=1
+</panel_attributes><additional_attributes>10;10;10;140</additional_attributes></element><element><id>Relation</id><coordinates><x>858</x><y>572</y><w>143</w><h>55</h></coordinates><panel_attributes>lt=-
+m1=N
+m2=1
+</panel_attributes><additional_attributes>110;20;10;20</additional_attributes></element><element><id>Relation</id><coordinates><x>858</x><y>693</y><w>231</w><h>176</h></coordinates><panel_attributes>lt=-
+m1=N
+m2=1
+</panel_attributes><additional_attributes>190;140;10;10</additional_attributes></element></diagram>

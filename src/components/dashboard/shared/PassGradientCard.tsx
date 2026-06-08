@@ -12,8 +12,10 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { MdDownload, MdReportProblem } from "react-icons/md";
+import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
-import type { Pass } from "@/lib/mock/client-data";
+import { downloadPassPdf } from "@/lib/pass-pdf";
+import type { Pass } from "@/types/client";
 
 interface PassGradientCardProps {
   pass: Pass;
@@ -25,6 +27,7 @@ export function PassGradientCard({
   showActions = false,
 }: PassGradientCardProps) {
   const { t } = useLocale();
+  const { user } = useAuth();
   const isGradient = pass.status === "active";
 
   const statusColor =
@@ -33,6 +36,23 @@ export function PassGradientCard({
       : pass.status === "lost"
         ? "yellow"
         : "gray";
+
+  const handleDownload = async () => {
+    await downloadPassPdf(pass, user?.name ?? "—", {
+      title: t("passPdf.title"),
+      subtitle: t("passPdf.subtitle"),
+      holderLabel: t("passPdf.holder"),
+      passIdLabel: t("pass.passId"),
+      typeLabel: t("passPdf.type"),
+      typeValue: t(`pass.types.${pass.typeKey}`),
+      statusLabel: t("passPdf.status"),
+      statusValue: t(`common.${pass.status}`),
+      validFromLabel: t("passPdf.validFrom"),
+      validUntilLabel: t("pass.validUntil"),
+      ridesUsedLabel: t("pass.ridesUsed"),
+      footer: t("passPdf.footer"),
+    });
+  };
 
   return (
     <Box
@@ -44,6 +64,8 @@ export function PassGradientCard({
       borderColor="gray.200"
       p={6}
       position="relative"
+      w="full"
+      minW={0}
     >
       <Badge
         position="absolute"
@@ -93,7 +115,7 @@ export function PassGradientCard({
       </Grid>
 
       {showActions && (
-        <Flex gap={3} mt={5}>
+        <Flex gap={3} mt={5} direction={{ base: "column", sm: "row" }}>
           <Button
             flex={1}
             variant="outline"
@@ -103,6 +125,7 @@ export function PassGradientCard({
             bg={isGradient ? "whiteAlpha.200" : "white"}
             leftIcon={<Icon as={MdDownload} />}
             _hover={{ bg: isGradient ? "whiteAlpha.300" : "gray.50" }}
+            onClick={handleDownload}
           >
             {t("common.download")}
           </Button>

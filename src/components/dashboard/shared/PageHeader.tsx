@@ -15,14 +15,18 @@ export function PageHeader({
   return (
     <Flex
       justify="space-between"
-      align={{ base: "flex-start", md: "center" }}
+      align={{ base: "stretch", md: "center" }}
       direction={{ base: "column", md: "row" }}
       gap={4}
-      mb={8}
+      mb={{ base: 5, md: 8 }}
       {...flexProps}
     >
-      <Box>
-        <Heading size="lg" color="gray.800" fontWeight="bold">
+      <Box minW={0}>
+        <Heading
+          size={{ base: "md", md: "lg" }}
+          color="gray.800"
+          fontWeight="bold"
+        >
           {title}
         </Heading>
         {subtitle && (
@@ -31,7 +35,11 @@ export function PageHeader({
           </Text>
         )}
       </Box>
-      {action}
+      {action && (
+        <Box w={{ base: "full", md: "auto" }} flexShrink={0}>
+          {action}
+        </Box>
+      )}
     </Flex>
   );
 }

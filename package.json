@@ -4,7 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/check-backend.mjs",
     "dev:clean": "node scripts/dev-clean.mjs",
+    "docker:up": "docker compose up -d --build && node scripts/wait-backend.mjs",
+    "docker:down": "docker compose down",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -14,8 +17,10 @@
     "@chakra-ui/react": "^2.10.4",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
+    "@pdf-lib/fontkit": "^1.1.1",
     "framer-motion": "^11.15.0",
     "next": "^15.1.0",
+    "pdf-lib": "^1.17.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-icons": "^5.4.0"

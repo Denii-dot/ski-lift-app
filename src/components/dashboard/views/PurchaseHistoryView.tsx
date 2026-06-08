@@ -19,17 +19,23 @@ import {
 } from "@chakra-ui/react";
 import { MdDownload, MdFilterList } from "react-icons/md";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { DataError, DataLoading } from "@/components/dashboard/shared/DataState";
 import { useLocale } from "@/context/LocaleContext";
+import { useApiData } from "@/hooks/useApiData";
 import {
-  MOCK_TRANSACTIONS,
-  TRANSACTION_SUMMARY,
-  formatCurrency,
-  type TransactionFilter,
-} from "@/lib/mock/client-data";
+  fetchTransactionSummary,
+  fetchTransactions,
+} from "@/lib/api/client";
+import { formatCurrency, type TransactionFilter } from "@/types/client";
 
 export function PurchaseHistoryView() {
   const { t } = useLocale();
   const [filter, setFilter] = useState<TransactionFilter>("all");
+  const { data: transactions, loading, error } = useApiData(
+    fetchTransactions,
+    []
+  );
+  const { data: summary } = useApiData(fetchTransactionSummary, []);
 
   const FILTERS: { id: TransactionFilter; label: string }[] = [
     { id: "all", label: t("purchaseHistory.all") },
@@ -39,13 +45,17 @@ export function PurchaseHistoryView() {
   ];
 
   const filtered = useMemo(() => {
-    if (filter === "all") return MOCK_TRANSACTIONS;
+    if (!transactions) return [];
+    if (filter === "all") return transactions;
     if (filter === "purchases")
-      return MOCK_TRANSACTIONS.filter((tx) => tx.type === "purchase");
+      return transactions.filter((tx) => tx.type === "purchase");
     if (filter === "rides")
-      return MOCK_TRANSACTIONS.filter((tx) => tx.type === "ride");
-    return MOCK_TRANSACTIONS.filter((tx) => tx.type === "refund");
-  }, [filter]);
+      return transactions.filter((tx) => tx.type === "ride");
+    return transactions.filter((tx) => tx.type === "refund");
+  }, [transactions, filter]);
+
+  if (loading) return <DataLoading />;
+  if (error || !transactions) return <DataError message={error ?? "No data"} />;
 
   return (
     <Box>
@@ -57,6 +67,7 @@ export function PurchaseHistoryView() {
             colorScheme="blue"
             borderRadius="lg"
             leftIcon={<Icon as={MdDownload} />}
+            w={{ base: "full", md: "auto" }}
           >
             {t("purchaseHistory.downloadAll")}
           </Button>
@@ -142,23 +153,27 @@ export function PurchaseHistoryView() {
         </Table>
       </Box>
 
-      <Text fontWeight="semibold" color="gray.800" mb={4}>
-        {t("purchaseHistory.summary")}
-      </Text>
-      <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
-        <SummaryCard
-          label={t("purchaseHistory.totalTransactions")}
-          value={String(TRANSACTION_SUMMARY.totalTransactions)}
-        />
-        <SummaryCard
-          label={t("purchaseHistory.totalSpent")}
-          value={formatCurrency(TRANSACTION_SUMMARY.totalSpent)}
-        />
-        <SummaryCard
-          label={t("purchaseHistory.ridesTaken")}
-          value={String(TRANSACTION_SUMMARY.ridesTaken)}
-        />
-      </SimpleGrid>
+      {summary && (
+        <>
+          <Text fontWeight="semibold" color="gray.800" mb={4}>
+            {t("purchaseHistory.summary")}
+          </Text>
+          <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
+            <SummaryCard
+              label={t("purchaseHistory.totalTransactions")}
+              value={String(summary.totalTransactions)}
+            />
+            <SummaryCard
+              label={t("purchaseHistory.totalSpent")}
+              value={formatCurrency(summary.totalSpent)}
+            />
+            <SummaryCard
+              label={t("purchaseHistory.ridesTaken")}
+              value={String(summary.ridesTaken)}
+            />
+          </SimpleGrid>
+        </>
+      )}
     </Box>
   );
 }

@@ -23,6 +23,7 @@ export const translations = {
       purchase: "Zakup",
       ride: "Zjazd",
       refund: "Zwrot",
+      backendHint: "Uruchom backend: npm run docker:up",
     },
     roles: {
       client: "Klient",
@@ -92,6 +93,24 @@ export const translations = {
       roleSuffix: "Rola",
       notifications: "Powiadomienia",
       logout: "Wyloguj",
+      openMenu: "Otwórz menu",
+    },
+    notifications: {
+      title: "Powiadomienia",
+      empty: "Brak powiadomień",
+      passPurchased:
+        "Masz nowy karnet {type} ({id}) — ważny od {from} do {to}",
+      passLost:
+        "Zgłoszono zgubiony karnet {type} ({id}) — ważność {from}–{to}",
+    },
+    passPdf: {
+      title: "Karnet narciarski",
+      subtitle: "Queue Manager — Ski Lift Ticket",
+      holder: "Posiadacz karnetu",
+      type: "Typ karnetu",
+      status: "Status",
+      validFrom: "Ważny od",
+      footer: "Wygenerowano w Queue Manager. Ważny z dokumentem tożsamości.",
     },
     buyPass: {
       title: "Kup karnet",
@@ -140,6 +159,12 @@ export const translations = {
       operating: "Trasy aktualnie czynne",
       underMaintenance: "Trasy w konserwacji",
       temporarilyClosed: "Trasy tymczasowo zamknięte",
+    },
+    schedulePdf: {
+      title: "Harmonogram tras",
+      subtitle: "Queue Manager — Ski Lift Ticket",
+      dateLabel: "Data harmonogramu",
+      footer: "Harmonogram informacyjny. Godziny otwarcia mogą ulec zmianie.",
     },
     reportLost: {
       title: "Zgłoś zgubiony karnet",
@@ -263,6 +288,7 @@ export const translations = {
       purchase: "Purchase",
       ride: "Ride",
       refund: "Refund",
+      backendHint: "Start the backend with: npm run docker:up",
     },
     roles: {
       client: "Client",
@@ -332,6 +358,24 @@ export const translations = {
       roleSuffix: "Role",
       notifications: "Notifications",
       logout: "Log out",
+      openMenu: "Open menu",
+    },
+    notifications: {
+      title: "Notifications",
+      empty: "No notifications",
+      passPurchased:
+        "You have a new {type} pass ({id}) — valid from {from} to {to}",
+      passLost:
+        "Lost pass reported: {type} ({id}) — validity {from}–{to}",
+    },
+    passPdf: {
+      title: "Ski Lift Pass",
+      subtitle: "Queue Manager — Ski Lift Ticket",
+      holder: "Pass holder",
+      type: "Pass type",
+      status: "Status",
+      validFrom: "Valid from",
+      footer: "Generated in Queue Manager. Valid with photo ID.",
     },
     buyPass: {
       title: "Buy Pass",
@@ -380,6 +424,12 @@ export const translations = {
       operating: "Rides currently operating",
       underMaintenance: "Rides under maintenance",
       temporarilyClosed: "Rides temporarily closed",
+    },
+    schedulePdf: {
+      title: "Ride Schedule",
+      subtitle: "Queue Manager — Ski Lift Ticket",
+      dateLabel: "Schedule date",
+      footer: "Informational schedule. Opening hours may change.",
     },
     reportLost: {
       title: "Report Lost Pass",

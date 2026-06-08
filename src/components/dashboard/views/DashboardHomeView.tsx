@@ -20,23 +20,27 @@ import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
 import { StatCard } from "@/components/dashboard/shared/StatCard";
 import { PassGradientCard } from "@/components/dashboard/shared/PassGradientCard";
-import {
-  CLIENT_STATS,
-  MOCK_PASSES,
-  MOCK_TRANSACTIONS,
-  formatCurrency,
-} from "@/lib/mock/client-data";
+import { DataError, DataLoading } from "@/components/dashboard/shared/DataState";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchDashboard } from "@/lib/api/client";
+import { formatCurrency } from "@/types/client";
 
 export function DashboardHomeView() {
   const { user } = useAuth();
   const { t } = useLocale();
-  const activePass = MOCK_PASSES.find((p) => p.status === "active");
-  const recentTransactions = MOCK_TRANSACTIONS.slice(0, 3);
+  const { data, loading, error } = useApiData(fetchDashboard, []);
+
+  if (loading) return <DataLoading />;
+  if (error || !data) return <DataError message={error ?? "No data"} />;
 
   return (
     <Box>
-      <Box mb={8}>
-        <Heading size="lg" color="gray.800" fontWeight="bold">
+      <Box mb={{ base: 5, md: 8 }}>
+        <Heading
+          size={{ base: "md", md: "lg" }}
+          color="gray.800"
+          fontWeight="bold"
+        >
           {t("dashboard.welcome", { name: user?.name ?? "" })}
         </Heading>
         <Text color="gray.500" fontSize="sm" mt={1}>
@@ -47,44 +51,45 @@ export function DashboardHomeView() {
       <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={4} mb={8}>
         <StatCard
           label={t("dashboard.activePasses")}
-          value={String(CLIENT_STATS.activePasses)}
+          value={String(data.stats.activePasses)}
           icon={MdConfirmationNumber}
           iconBg="blue.500"
         />
         <StatCard
           label={t("dashboard.totalSpent")}
-          value={formatCurrency(CLIENT_STATS.totalSpent)}
+          value={formatCurrency(data.stats.totalSpent)}
           icon={MdAttachMoney}
           iconBg="green.500"
         />
         <StatCard
           label={t("dashboard.ridesThisMonth")}
-          value={String(CLIENT_STATS.ridesThisMonth)}
+          value={String(data.stats.ridesThisMonth)}
           icon={MdShowChart}
           iconBg="purple.500"
         />
         <StatCard
           label={t("dashboard.operationalRides")}
-          value={String(CLIENT_STATS.operationalRides)}
+          value={String(data.stats.operationalRides)}
           icon={MdAccessTime}
           iconBg="teal.500"
         />
       </SimpleGrid>
 
-      {activePass && (
+      {data.activePass && (
         <Box
           bg="white"
-          p={6}
+          p={{ base: 4, md: 6 }}
           borderRadius="xl"
           boxShadow="sm"
           border="1px"
           borderColor="gray.100"
           mb={8}
+          overflow="hidden"
         >
           <Text fontWeight="semibold" color="gray.800" mb={4}>
             {t("dashboard.activePass")}
           </Text>
-          <PassGradientCard pass={activePass} />
+          <PassGradientCard pass={data.activePass} showActions />
         </Box>
       )}
 
@@ -113,7 +118,7 @@ export function DashboardHomeView() {
             </ChakraLink>
           </Flex>
           <VStack align="stretch" spacing={3}>
-            {MOCK_PASSES.slice(0, 2).map((pass) => (
+            {data.passes.slice(0, 2).map((pass) => (
               <Flex
                 key={pass.id}
                 justify="space-between"
@@ -173,7 +178,7 @@ export function DashboardHomeView() {
             </ChakraLink>
           </Flex>
           <VStack align="stretch" spacing={3}>
-            {recentTransactions.map((tx) => (
+            {data.recentTransactions.map((tx) => (
               <Flex key={tx.id} justify="space-between" align="center">
                 <Box>
                   <Text fontWeight="medium" fontSize="sm" color="gray.800">

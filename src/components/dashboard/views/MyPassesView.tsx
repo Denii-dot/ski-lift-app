@@ -14,10 +14,21 @@ import {
 } from "@chakra-ui/react";
 import { MdDownload, MdReportProblem } from "react-icons/md";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { DataError, DataLoading } from "@/components/dashboard/shared/DataState";
+import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
-import { MOCK_PASSES, type Pass } from "@/lib/mock/client-data";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchPasses } from "@/lib/api/client";
+import { downloadPassPdf } from "@/lib/pass-pdf";
+import type { Pass } from "@/types/client";
 
-function PassListCard({ pass }: { pass: Pass }) {
+function PassListCard({
+  pass,
+  holderName,
+}: {
+  pass: Pass;
+  holderName: string;
+}) {
   const { t } = useLocale();
   const isActive = pass.status === "active";
   const statusColor =
@@ -26,6 +37,23 @@ function PassListCard({ pass }: { pass: Pass }) {
       : pass.status === "lost"
         ? "yellow"
         : "gray";
+
+  const handleDownload = async () => {
+    await downloadPassPdf(pass, holderName, {
+      title: t("passPdf.title"),
+      subtitle: t("passPdf.subtitle"),
+      holderLabel: t("passPdf.holder"),
+      passIdLabel: t("pass.passId"),
+      typeLabel: t("passPdf.type"),
+      typeValue: t(`pass.types.${pass.typeKey}`),
+      statusLabel: t("passPdf.status"),
+      statusValue: t(`common.${pass.status}`),
+      validFromLabel: t("passPdf.validFrom"),
+      validUntilLabel: t("pass.validUntil"),
+      ridesUsedLabel: t("pass.ridesUsed"),
+      footer: t("passPdf.footer"),
+    });
+  };
 
   return (
     <Box
@@ -86,7 +114,11 @@ function PassListCard({ pass }: { pass: Pass }) {
         ))}
       </Grid>
 
-      <Flex gap={3} direction={pass.status === "active" ? "row" : "column"}>
+      <Flex
+        gap={3}
+        mt={5}
+        direction={{ base: "column", sm: pass.status === "active" ? "row" : "column" }}
+      >
         <Button
           flex={1}
           variant="outline"
@@ -95,6 +127,7 @@ function PassListCard({ pass }: { pass: Pass }) {
           color={isActive ? "white" : "gray.700"}
           bg={isActive ? "whiteAlpha.200" : "white"}
           leftIcon={<Icon as={MdDownload} />}
+          onClick={handleDownload}
         >
           {t("common.download")}
         </Button>
@@ -120,6 +153,11 @@ function PassListCard({ pass }: { pass: Pass }) {
 
 export function MyPassesView() {
   const { t } = useLocale();
+  const { user } = useAuth();
+  const { data: passes, loading, error } = useApiData(fetchPasses, []);
+
+  if (loading) return <DataLoading />;
+  if (error || !passes) return <DataError message={error ?? "No data"} />;
 
   return (
     <Box>
@@ -132,6 +170,7 @@ export function MyPassesView() {
             href="/dashboard/buy-pass"
             colorScheme="blue"
             borderRadius="lg"
+            w={{ base: "full", md: "auto" }}
           >
             {t("dashboard.buyNewPass")}
           </Button>
@@ -139,8 +178,8 @@ export function MyPassesView() {
       />
 
       <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={6}>
-        {MOCK_PASSES.map((pass) => (
-          <PassListCard key={pass.id} pass={pass} />
+        {passes.map((pass) => (
+          <PassListCard key={pass.id} pass={pass} holderName={user?.name ?? "—"} />
         ))}
       </SimpleGrid>
     </Box>

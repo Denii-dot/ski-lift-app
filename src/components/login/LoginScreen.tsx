@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,7 +25,7 @@ import { MdHelpOutline, MdLogin } from "react-icons/md";
 import { AuthTopBar } from "@/components/shared/AuthTopBar";
 import { useAuth } from "@/context/AuthContext";
 import { useLocale } from "@/context/LocaleContext";
-import { MOCK_USERS, type UserRole } from "@/lib/mock/users";
+import { DEMO_EMAILS, type UserRole } from "@/types/user";
 import { LogoIcon } from "./LogoIcon";
 
 const ROLES: UserRole[] = ["client", "employee", "manager", "guest"];
@@ -39,34 +40,65 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSignIn = (e: React.FormEvent) => {
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const success = login(email, password);
-    setIsSubmitting(false);
+    try {
+      const success = await login(email, password);
+      if (success) {
+        router.push("/dashboard");
+        return;
+      }
 
-    if (success) {
-      router.push("/dashboard");
-      return;
+      toast({
+        title: t("login.invalidEmailTitle"),
+        description: t("login.invalidEmailDesc"),
+        status: "error",
+        duration: 4000,
+        isClosable: true,
+        position: "top",
+      });
+    } catch {
+      toast({
+        title: "API error",
+        description: "Backend is unavailable. Run: docker compose up -d",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+        position: "top",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
+  };
 
-    toast({
-      title: t("login.invalidEmailTitle"),
-      description: t("login.invalidEmailDesc"),
-      status: "error",
-      duration: 4000,
-      isClosable: true,
-      position: "top",
+  const fillDemoCredentials = (role: UserRole) => {
+    flushSync(() => {
+      setEmail(DEMO_EMAILS[role]);
+      setPassword("demo");
     });
   };
 
-  const handleQuickLogin = (role: UserRole) => {
-    const user = MOCK_USERS[role];
-    setEmail(user.email);
-    setPassword("demo");
-    quickLogin(role);
-    router.push("/dashboard");
+  const handleQuickLogin = async (role: UserRole) => {
+    fillDemoCredentials(role);
+    setIsSubmitting(true);
+
+    try {
+      await quickLogin(role);
+      router.push("/dashboard");
+    } catch {
+      toast({
+        title: "API error",
+        description: "Backend is unavailable. Run: docker compose up -d",
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+        position: "top",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -76,18 +108,16 @@ export function LoginScreen() {
       align="center"
       justify="center"
       px={4}
-      py={10}
+      py={{ base: 16, md: 10 }}
       position="relative"
     >
       <AuthTopBar />
 
-      <VStack spacing={4} w="full" maxW="420px" key={locale}>
+      <VStack spacing={4} w="full" maxW="420px" key={locale} pt={{ base: 2, md: 0 }}>
         <Box
-          as="form"
-          onSubmit={handleSignIn}
           bg="white"
           w="full"
-          p={{ base: 8, md: 10 }}
+          p={{ base: 6, sm: 8, md: 10 }}
           borderRadius="xl"
           boxShadow="lg"
         >
@@ -107,55 +137,57 @@ export function LoginScreen() {
             {t("common.appSubtitle")}
           </Text>
 
-          <VStack spacing={5} align="stretch">
-            <FormControl isRequired>
-              <FormLabel fontSize="sm" color="gray.600" mb={1}>
-                {t("login.email")}
-              </FormLabel>
-              <Input
-                type="email"
-                placeholder={t("login.emailPlaceholder")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                size="lg"
-                borderRadius="lg"
-                borderColor="gray.200"
-                _placeholder={{ color: "gray.400" }}
-              />
-            </FormControl>
+          <Box as="form" onSubmit={handleSignIn}>
+            <VStack spacing={5} align="stretch">
+              <FormControl isRequired>
+                <FormLabel fontSize="sm" color="gray.600" mb={1}>
+                  {t("login.email")}
+                </FormLabel>
+                <Input
+                  type="email"
+                  placeholder={t("login.emailPlaceholder")}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  size="lg"
+                  borderRadius="lg"
+                  borderColor="gray.200"
+                  _placeholder={{ color: "gray.400" }}
+                />
+              </FormControl>
 
-            <FormControl isRequired>
-              <FormLabel fontSize="sm" color="gray.600" mb={1}>
-                {t("login.password")}
-              </FormLabel>
-              <Input
-                type="password"
-                placeholder={t("login.passwordPlaceholder")}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                size="lg"
-                borderRadius="lg"
-                borderColor="gray.200"
-                _placeholder={{ color: "gray.400" }}
-              />
-            </FormControl>
+              <FormControl isRequired>
+                <FormLabel fontSize="sm" color="gray.600" mb={1}>
+                  {t("login.password")}
+                </FormLabel>
+                <Input
+                  type="password"
+                  placeholder={t("login.passwordPlaceholder")}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  size="lg"
+                  borderRadius="lg"
+                  borderColor="gray.200"
+                  _placeholder={{ color: "gray.400" }}
+                />
+              </FormControl>
 
-            <Button
-              type="submit"
-              size="lg"
-              w="full"
-              borderRadius="lg"
-              bgGradient="linear(to-r, blue.500, teal.400)"
-              color="white"
-              fontWeight="semibold"
-              isLoading={isSubmitting}
-              _hover={{ bgGradient: "linear(to-r, blue.600, teal.500)" }}
-              _active={{ bgGradient: "linear(to-r, blue.700, teal.600)" }}
-              leftIcon={<Icon as={MdLogin} boxSize={5} />}
-            >
-              {t("login.signIn")}
-            </Button>
-          </VStack>
+              <Button
+                type="submit"
+                size="lg"
+                w="full"
+                borderRadius="lg"
+                bgGradient="linear(to-r, blue.500, teal.400)"
+                color="white"
+                fontWeight="semibold"
+                isLoading={isSubmitting}
+                _hover={{ bgGradient: "linear(to-r, blue.600, teal.500)" }}
+                _active={{ bgGradient: "linear(to-r, blue.700, teal.600)" }}
+                leftIcon={<Icon as={MdLogin} boxSize={5} />}
+              >
+                {t("login.signIn")}
+              </Button>
+            </VStack>
+          </Box>
 
           <Divider my={8} borderColor="gray.200" />
 
@@ -165,26 +197,23 @@ export function LoginScreen() {
 
           <SimpleGrid columns={2} spacing={3}>
             {ROLES.map((role) => (
-              <Box
+              <Button
                 key={role}
-                as="button"
                 type="button"
-                onClick={() => handleQuickLogin(role)}
-                px={4}
-                py={2.5}
-                borderRadius="lg"
-                border="1px solid"
+                variant="outline"
                 borderColor="gray.200"
-                bg="white"
                 color="gray.700"
                 fontWeight="medium"
                 fontSize="sm"
-                cursor="pointer"
-                textAlign="center"
+                borderRadius="lg"
+                py={2.5}
+                h="auto"
+                onClick={() => handleQuickLogin(role)}
+                isDisabled={isSubmitting}
                 _hover={{ bg: "gray.50" }}
               >
                 {t(`roles.${role}`)}
-              </Box>
+              </Button>
             ))}
           </SimpleGrid>
         </Box>
@@ -211,8 +240,8 @@ export function LoginScreen() {
         aria-label={t("login.helpAria")}
         icon={<Icon as={MdHelpOutline} />}
         position="fixed"
-        bottom={6}
-        right={6}
+        bottom={{ base: 4, md: 6 }}
+        right={{ base: 4, md: 6 }}
         borderRadius="full"
         bg="gray.900"
         color="white"

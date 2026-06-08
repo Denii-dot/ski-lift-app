@@ -15,30 +15,51 @@ import {
 } from "@chakra-ui/react";
 import { MdCheck, MdConfirmationNumber } from "react-icons/md";
 import { PageHeader } from "@/components/dashboard/shared/PageHeader";
+import { DataError, DataLoading } from "@/components/dashboard/shared/DataState";
 import { useLocale } from "@/context/LocaleContext";
-import { PASS_PRODUCTS, formatCurrency } from "@/lib/mock/client-data";
+import { useApiData } from "@/hooks/useApiData";
+import { fetchPassProducts, purchasePass } from "@/lib/api/client";
+import { refreshNotifications } from "@/lib/api/http";
+import { formatCurrency } from "@/types/client";
 
 export function BuyPassView() {
   const toast = useToast();
   const { t, tList } = useLocale();
+  const { data: products, loading, error, refetch } = useApiData(fetchPassProducts, []);
 
-  const handlePurchase = (productKey: string) => {
+  const handlePurchase = async (productKey: string) => {
     const name = t(`pass.products.${productKey}.name`);
-    toast({
-      title: t("buyPass.mockPurchase"),
-      description: t("buyPass.mockPurchaseDesc", { name }),
-      status: "success",
-      duration: 3000,
-      isClosable: true,
-    });
+    try {
+      await purchasePass(productKey);
+      await refetch();
+      refreshNotifications();
+      toast({
+        title: t("buyPass.mockPurchase"),
+        description: t("buyPass.mockPurchaseDesc", { name }),
+        status: "success",
+        duration: 3000,
+        isClosable: true,
+      });
+    } catch {
+      toast({
+        title: "API error",
+        description: "Could not complete purchase.",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    }
   };
+
+  if (loading) return <DataLoading />;
+  if (error || !products) return <DataError message={error ?? "No data"} />;
 
   return (
     <Box>
       <PageHeader title={t("buyPass.title")} subtitle={t("buyPass.subtitle")} />
 
       <SimpleGrid columns={{ base: 1, md: 2, xl: 4 }} spacing={5}>
-        {PASS_PRODUCTS.map((product) => (
+        {products.map((product) => (
           <Box
             key={product.id}
             bg="white"

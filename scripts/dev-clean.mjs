@@ -15,11 +15,13 @@ try {
   // no running node processes
 }
 
-console.log("Removing .next cache...");
-try {
-  rmSync(".next", { recursive: true, force: true });
-} catch {
-  // already clean
+for (const dir of [".next", "node_modules/.cache"]) {
+  console.log(`Removing ${dir}...`);
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // already clean
+  }
 }
 
 console.log("Starting dev server on http://localhost:3000 ...\n");

@@ -1,43 +1,41 @@
 # Ski Lift Ticket — Queue Manager
 
-Frontend aplikacji kolejki narciarskiej: **Next.js**, **Chakra UI**, dane z **mocków** (bez backendu).
+Frontend (**Next.js** + **Chakra UI**) + backend (**FastAPI** + **PostgreSQL** w Dockerze.
 
-## Uruchomienie
+## Wymagania
 
-```bash
-npm install
-npm run dev
-```
+- **Node.js** 18+ i **npm**
+- **Docker Desktop** (uruchomiony przed `docker:up`)
 
-**Jeśli widzisz błąd / białą stronę / 500:**
+## Uruchomienie (2 kroki)
 
-```bash
-npm run dev:clean
-```
-
-To zatrzyma stare procesy Node, wyczyści cache i uruchomi serwer na **http://localhost:3000**.
-
-Otwórz [http://localhost:3000](http://localhost:3000).
-
-### Biała strona / ciągłe ładowanie?
-
-1. Zamknij wszystkie okna terminala z `npm run dev`.
-2. W PowerShell (w folderze projektu):
+W katalogu projektu (tam gdzie jest `package.json` i `docker-compose.yml`):
 
 ```powershell
-Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force
-Remove-Item -Recurse -Force .next
-npm run dev
+npm install          # tylko przy pierwszym uruchomieniu / po clone
+npm run docker:up    # PostgreSQL + backend API (port 8000)
+npm run dev          # frontend → http://localhost:3000
 ```
 
-3. Użyj adresu z terminala (jeśli port 3000 jest zajęty, Next.js poda np. **3001**).
-4. Projekt leży w **OneDrive** — sync może spowalniać dev server; jeśli problem wraca, przenieś folder poza OneDrive (np. `C:\dev\SkiLift-Ticket`).
+Otwórz [http://localhost:3000](http://localhost:3000) — **nie** otwieraj `localhost:8000` (to samo API, bez UI).
 
-- **Logowanie:** `/`
-- **Rejestracja:** `/register`
-- **Dashboard klienta:** `/dashboard` (+ 5 podstron w menu bocznym)
+Zatrzymanie backendu: `npm run docker:down`
 
-## Logowanie (demo)
+### Co robią skrypty
+
+| Skrypt | Opis |
+|--------|------|
+| `npm run docker:up` | Buduje i uruchamia kontenery, czeka aż API odpowie na `/api/health` |
+| `npm run dev` | Sprawdza backend, potem startuje Next.js z proxy `/api/*` → `localhost:8000` |
+| `npm run dev:clean` | Czyści cache (OneDrive) i uruchamia dev od nowa |
+
+Opcjonalnie skopiuj `.env.example` → `.env.local`, jeśli backend jest pod innym adresem:
+
+```
+BACKEND_URL=http://localhost:8000
+```
+
+### Logowanie demo
 
 | Quick login | Email |
 |-------------|-------|
@@ -46,67 +44,49 @@ npm run dev
 | Manager | `manager@demo.skilift.pl` |
 | Guest | `guest@demo.skilift.pl` |
 
-Hasło może być dowolne przy logowaniu emailem z tabeli lub po użyciu przycisków Quick login.
+Hasło przy logowaniu emailem może być dowolne (konta demo). Quick login wypełnia dane automatycznie.
 
-## Rejestracja (mock)
+### Typowe problemy
 
-Nowe konta trafiają do `localStorage` (rola `client`). Po rejestracji użytkownik jest od razu zalogowany. Hasła muszą się zgadzać (min. 4 znaki).
+**Backend nie odpowiada** — uruchom Docker Desktop, potem `npm run docker:up`.
+
+**Biała strona / błędy webpack / ChunkLoadError** — projekt w OneDrive czasem psuje cache:
+
+```powershell
+npm run dev:clean
+```
+
+**Port 3000 zajęty** — Next.js poda inny port w terminalu (np. 3001).
+
+## API
+
+- Health: [http://localhost:8000/api/health](http://localhost:8000/api/health)
+- Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+| Metoda | Ścieżka | Opis |
+|--------|---------|------|
+| POST | `/api/auth/login` | Logowanie |
+| POST | `/api/auth/quick-login` | Quick login (role) |
+| POST | `/api/auth/register` | Rejestracja |
+| GET | `/api/client/dashboard` | Panel klienta |
+| GET | `/api/client/passes` | Karnety |
+| GET | `/api/client/transactions` | Historia |
+| GET | `/api/client/rides/schedule` | Harmonogram |
 
 ## Struktura
 
-- `src/lib/mock/` — dane i logika demo
-- `src/context/AuthContext.tsx` — sesja w `sessionStorage`
-- `src/components/login/` — ekran logowania z Figmy
+- `src/` — frontend Next.js
+- `2026_TAB_13_KORGA-main/2026_TAB_13_KORGA-main/` — backend FastAPI
+- `docker-compose.yml` — PostgreSQL + backend
+- `src/lib/api/` — klient HTTP (proxy przez Next.js)
 
-## Publikacja w internecie (Vercel — ~5 min)
+**Trasy:** `/` (logowanie), `/register`, `/dashboard` (+ podstrony menu)
 
-Dla Next.js **Vercel** jest najszybszy (twórcy Next.js). Netlify też działa, ale wymaga więcej kliknięć.
+## Publikacja (Vercel)
 
-### Sposób A: Vercel + GitHub (polecany)
-
-1. Załóż konto na [https://vercel.com](https://vercel.com) (można przez GitHub).
-2. Wypchnij projekt na GitHub:
-   ```powershell
-   cd "C:\Users\denis\OneDrive\Pulpit\SkiLift Ticket"
-   git init
-   git add .
-   git commit -m "Initial commit"
-   ```
-   Utwórz puste repozytorium na GitHub, potem:
-   ```powershell
-   git remote add origin https://github.com/TWOJ_USER/ski-lift-ticket.git
-   git branch -M main
-   git push -u origin main
-   ```
-3. W Vercel: **Add New → Project** → wybierz repozytorium.
-4. Ustawienia zostaw domyślne (Framework: Next.js, Build: `npm run build`, Output: automatycznie).
-5. **Deploy** — dostaniesz link typu `https://nazwa-projektu.vercel.app`.
-
-Każdy kolejny `git push` na `main` odświeży stronę automatycznie.
-
-### Sposób B: Vercel CLI (bez GitHub)
+Frontend na Vercel wymaga osobno hostowanego backendu (Railway, Render itd.) i zmiennej `BACKEND_URL` w ustawieniach projektu.
 
 ```powershell
-cd "C:\Users\denis\OneDrive\Pulpit\SkiLift Ticket"
-npm install -g vercel
-vercel login
-vercel
+npm run build
+vercel --prod
 ```
-
-Odpowiedz na pytania (Enter = domyślne). Na końcu dostaniesz publiczny URL.
-
-Produkcja: `vercel --prod`
-
-### Netlify (alternatywa)
-
-1. [https://app.netlify.com](https://app.netlify.com) → **Add new site** → **Import from Git** (jak wyżej z GitHub).
-2. Build command: `npm run build`
-3. Publish directory: **zostaw puste** — Netlify wykryje Next.js i użyje własnego adaptera.
-
-Przy problemach z buildem na Netlify często prościej przejść na Vercel.
-
-### Uwagi
-
-- Backend nie jest potrzebny — aplikacja działa na mockach w przeglądarce.
-- Dane z rejestracji (`localStorage`) są **tylko w tej przeglądarce** użytkownika — to normalne dla demo.
-- Folder w OneDrive czasem spowalnia upload; jeśli deploy się wiesza, skopiuj projekt np. do `C:\dev\SkiLift-Ticket`.
